@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "memocr"
+version = "0.1.0"
+description = "Memory-ready document extraction pipeline for PDFs and images."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "memocr contributors" }]
+dependencies = [
+  "PyMuPDF>=1.24",
+]
+
+[project.optional-dependencies]
+ocr = [
+  "Pillow>=10",
+  "opencv-python-headless>=4.9",
+  "paddleocr>=3",
+]
+tesseract = ["pytesseract>=0.3"]
+docling = ["docling>=2"]
+test = ["pytest>=8"]
+
+[project.scripts]
+memocr = "memocr.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/memocr"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "ocr: tests that need optional OCR dependencies",
+  "docling: tests that need optional Docling dependencies",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.basedpyright]
+include = ["src", "tests"]
+exclude = [".venv", "**/__pycache__"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+reportMissingImports = "none"
+reportMissingTypeStubs = "none"
+reportImportCycles = "none"
+reportAny = "none"
+reportExplicitAny = "none"
+reportUnknownArgumentType = "none"
+reportUnknownMemberType = "none"
+reportUnknownParameterType = "none"
+reportUnknownVariableType = "none"
+reportMissingParameterType = "none"
+reportUnusedCallResult = "none"
+reportUnreachable = "none"

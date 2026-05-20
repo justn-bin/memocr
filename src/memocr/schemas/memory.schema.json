@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://memocr.local/schemas/memory.schema.json",
+  "title": "memocr memory export",
+  "type": "object",
+  "required": ["schema", "file", "mode", "document", "pages"],
+  "properties": {
+    "schema": { "const": "memocr.memory.v1" },
+    "file": { "type": "string" },
+    "mode": { "type": "string" },
+    "document": { "type": "object" },
+    "pages": { "type": "array" },
+    "warnings": { "type": "array" }
+  }
+}
