@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from memocr.config import ExtractionMode
 from memocr.engines.ai_verify import AIVerifier, apply_ai_verification
@@ -62,12 +63,52 @@ def _extract_pdf(path: Path, *, mode: str, engines: list[str], warnings: list[st
     if mode == "fast" or has_text:
         return pages
 
+    return _extract_rendered_pdf_pages(path, engines=engines, warnings=warnings)
+
+
+def _extract_rendered_pdf_pages(path: Path, *, engines: list[str], warnings: list[str]) -> list[OCRPage]:
+    ocr_engines = [engine for engine in engines if engine != "docling"]
     rendered_pages = render_pdf_pages(path)
     ocr_pages: list[OCRPage] = []
-    for index, image_bytes in enumerate(rendered_pages, start=1):
-        warnings.append(f"Page {index} requires OCR fallback; byte input OCR is not enabled yet.")
-        ocr_pages.append(OCRPage(page=index, metadata={"source": "ocr_fallback_pending", "bytes": len(image_bytes)}))
+
+    with TemporaryDirectory(prefix="memocr-pdf-ocr-") as temp_dir:
+        temp_path = Path(temp_dir)
+        for index, image_bytes in enumerate(rendered_pages, start=1):
+            image_path = temp_path / f"page-{index}.png"
+            image_path.write_bytes(image_bytes)
+            ocr_pages.append(
+                _extract_rendered_pdf_page(
+                    image_path,
+                    page_number=index,
+                    byte_count=len(image_bytes),
+                    engines=ocr_engines,
+                    warnings=warnings,
+                )
+            )
     return ocr_pages
+
+
+def _extract_rendered_pdf_page(
+    image_path: Path,
+    *,
+    page_number: int,
+    byte_count: int,
+    engines: list[str],
+    warnings: list[str],
+) -> OCRPage:
+    if not engines:
+        warnings.append(f"Page {page_number} requires OCR fallback, but no OCR engine was selected.")
+        return OCRPage(page=page_number, metadata={"source": "ocr_unavailable", "bytes": byte_count})
+
+    for engine in engines:
+        try:
+            page = _extract_with_engine(image_path, engine)
+            page.page = page_number
+            return page
+        except BackendUnavailableError as exc:
+            warnings.append(str(exc))
+
+    return OCRPage(page=page_number, metadata={"source": "ocr_unavailable", "bytes": byte_count})
 
 
 def _extract_image_file(path: Path, *, mode: str, engines: list[str], warnings: list[str]) -> list[OCRPage]:
