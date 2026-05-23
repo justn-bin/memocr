@@ -15,7 +15,9 @@ Core principles:
 
 Phase 1 has a runnable MVP baseline: project skeleton, PyMuPDF native PDF extraction, `fast` mode, CLI/API entry points, JSON/Markdown/Text output, and tests for the public Phase 1 contract.
 
-Some later-phase scaffolding exists in the repository, including optional OCR, Tesseract, Docling, AI verification, memory export, chunking, and layout modules. Those pieces are not Phase 1 completion requirements and should remain optional/deferred until their phase is implemented.
+Phase 2 has started with optional PaddleOCR image OCR and scanned PDF OCR fallback for `balanced` and `accurate` modes. The native PDF path remains independent of OCR dependencies.
+
+Some later-phase scaffolding exists in the repository, including optional Tesseract, Docling, AI verification, memory export, chunking, and layout modules. Those pieces are not Phase 1 completion requirements and should remain optional/deferred until their phase is implemented.
 
 ## Phase 1: Project Foundation + Minimal Extraction Core
 
@@ -136,4 +138,4 @@ Turn extracted text into richer document structure for RAG and memory ingestion.
 
 ## Next Recommended Work
 
-After Phase 1 is committed, the highest-value Phase 2 task is implementing real scanned PDF OCR fallback: render PDF pages, run the selected OCR engine, and return OCR-backed `OCRPage` results while keeping optional dependencies lazy.
+After the initial Phase 2 OCR fallback work, the highest-value next task is Korean-friendly normalization and correction while preserving raw OCR text and confidence metadata.
