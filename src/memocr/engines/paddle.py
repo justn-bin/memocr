@@ -20,8 +20,11 @@ class PaddleOCREngine:
                 "PaddleOCR is not installed. Install memocr with the 'ocr' extra to use it."
             ) from exc
 
-        ocr = PaddleOCR(**self.options)
-        raw_result = ocr.ocr(str(path))
+        try:
+            ocr = PaddleOCR(**self.options)
+            raw_result = ocr.predict(str(path))
+        except RuntimeError as exc:
+            raise BackendUnavailableError(str(exc)) from exc
         blocks = _parse_paddle_result(raw_result)
         text = "\n".join(block.text for block in blocks).strip()
         return OCRPage(
@@ -120,9 +123,17 @@ def _make_block(*, text: str, confidence: float | None, bbox_value: object) -> O
 
 
 def _flatten_bbox(value: object) -> tuple[float, float, float, float] | None:
-    if not _is_sequence(value):
+    normalized = _normalize_array_like(value)
+    if not _is_sequence(normalized):
         return None
-    points = [point for point in value if _is_point(point)]
+    if _is_flat_box(normalized):
+        return (
+            _to_float(normalized[0]),
+            _to_float(normalized[1]),
+            _to_float(normalized[2]),
+            _to_float(normalized[3]),
+        )
+    points = [point for point in normalized if _is_point(point)]
     if not points:
         return None
     xs = [_to_float(point[0]) for point in points]
@@ -131,8 +142,9 @@ def _flatten_bbox(value: object) -> tuple[float, float, float, float] | None:
 
 
 def _indexed_value(value: object, index: int) -> object | None:
-    if _is_sequence(value) and len(value) > index:
-        return value[index]
+    normalized = _normalize_array_like(value)
+    if _is_sequence(normalized) and len(normalized) > index:
+        return normalized[index]
     return None
 
 
@@ -154,7 +166,14 @@ def _to_float(value: object) -> float:
 
 
 def _looks_like_bbox(value: object) -> bool:
-    return _is_sequence(value) and any(_is_point(point) for point in value)
+    normalized = _normalize_array_like(value)
+    return _is_sequence(normalized) and (
+        _is_flat_box(normalized) or any(_is_point(point) for point in normalized)
+    )
+
+
+def _is_flat_box(value: Sequence[object]) -> bool:
+    return len(value) == 4 and all(_to_float_or_none(item) is not None for item in value)
 
 
 def _is_point(value: object) -> TypeGuard[Sequence[object]]:
@@ -168,3 +187,10 @@ def _is_point(value: object) -> TypeGuard[Sequence[object]]:
 
 def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
     return isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray))
+
+
+def _normalize_array_like(value: object) -> object:
+    tolist = getattr(value, "tolist", None)
+    if callable(tolist):
+        return tolist()
+    return value

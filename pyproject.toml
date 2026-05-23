@@ -19,6 +19,7 @@ ocr = [
   "Pillow>=10",
   "opencv-python-headless>=4.9",
   "paddleocr>=3",
+  "paddlepaddle>=3; python_version < '3.14'",
 ]
 tesseract = ["pytesseract>=0.3"]
 docling = ["docling>=2"]
